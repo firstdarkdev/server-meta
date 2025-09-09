@@ -64,7 +64,9 @@ public class MinecraftVersionConverter {
         int year = Integer.parseInt(y);
         int week = Integer.parseInt(w);
 
-        if (year == 25 && week >= 15 || year > 25) {
+        if (year == 25 && week >= 31 || year > 25) {
+            return "1.21.9";
+        } else if (year == 25 && week >= 15 && week <= 21) {
             return "1.21.6";
         } else if (year == 25 && week >= 2 && week <= 10) {
             return "1.21.5";
