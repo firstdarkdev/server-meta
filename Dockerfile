@@ -1,4 +1,4 @@
-FROM openjdk:17-alpine AS builder
+FROM amazoncorretto:17.0.18-alpine3.23 AS builder
 
 # Copy Working FIles
 WORKDIR /app
@@ -8,7 +8,7 @@ COPY . .
 RUN chmod +x gradlew
 RUN ./gradlew clean build -PisDocker=true
 
-FROM openjdk:17-alpine
+FROM amazoncorretto:17.0.18-alpine3.23
 WORKDIR /app
 
 RUN apk update && apk add bash
