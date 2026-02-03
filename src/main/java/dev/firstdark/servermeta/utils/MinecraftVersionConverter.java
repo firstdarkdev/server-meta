@@ -13,11 +13,23 @@ public class MinecraftVersionConverter {
 
     final static Pattern RELEASE_PATTERN = Pattern.compile("^\\d+\\.\\d+(\\.\\d+)?$", Pattern.CASE_INSENSITIVE);
     final static Pattern SNAPSHOT_PATTERN = Pattern.compile("(\\d{2})w(\\d{2})(\\w)", Pattern.CASE_INSENSITIVE);
+    final static Pattern NEW_SNAPSHOT_PATTERN = Pattern.compile("^(\\d+)\\.(\\d+)-snapshot-(\\d+)$", Pattern.CASE_INSENSITIVE);
 
     public static DefaultArtifactVersion parse(String input) {
-
         if (RELEASE_PATTERN.matcher(input).matches())
             return new DefaultArtifactVersion(input);
+
+        Matcher newSnapshot = NEW_SNAPSHOT_PATTERN.matcher(input);
+        if (newSnapshot.matches()) {
+            String major = newSnapshot.group(1);
+            String minor = newSnapshot.group(2);
+            String build = newSnapshot.group(3);
+
+            // Map snapshot stream to semver prerelease
+            return new DefaultArtifactVersion(
+                    String.format("%s.%s-SNAPSHOT.%s", major, minor, build)
+            );
+        }
 
         Matcher snapshot = SNAPSHOT_PATTERN.matcher(input);
 
