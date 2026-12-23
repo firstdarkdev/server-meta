@@ -13,7 +13,7 @@ import lombok.Setter;
  */
 @Getter
 @Setter
-@Document(collection = "fabric", schemaVersion = "1.0")
+@Document(collection = "fabric_loaders", schemaVersion = "1.0")
 public class FabricVersionsTable implements IVersionTable {
 
     @Id

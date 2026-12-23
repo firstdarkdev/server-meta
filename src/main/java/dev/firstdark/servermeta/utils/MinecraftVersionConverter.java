@@ -14,7 +14,7 @@ public class MinecraftVersionConverter {
 
     final static Pattern RELEASE_PATTERN = Pattern.compile("^\\d+\\.\\d+(?:\\.\\d+)?$");
     final static Pattern SNAPSHOT_PATTERN = Pattern.compile("^(\\d{2})w(\\d{2})([a-z])$", Pattern.CASE_INSENSITIVE);
-    private static final Pattern DEVELOPMENT_PATTERN = Pattern.compile("^(\\d+\\.\\d+(?:\\.\\d+)?)[-\\s]+(snapshot|pre(?:[-\\s]?release)?|rc|release[-\\s]?candidate)[-\\s]?(\\d+)$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern DEVELOPMENT_PATTERN = Pattern.compile("^(\\d+\\.\\d+(?:\\.\\d+)?)[-_\\s]+(snapshot|pre(?:[-\\s]?release)?|rc|release[-\\s]?candidate)[-_\\s]?(\\d+)$", Pattern.CASE_INSENSITIVE);
 
     public static DefaultArtifactVersion parse(String input) {
         input = input.trim();

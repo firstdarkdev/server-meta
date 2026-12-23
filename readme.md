@@ -23,6 +23,13 @@ You can query the information with the following:
 - NeoForge - `https://servermeta.firstdark.dev/v1/neoforge`
 - Paper - `https://servermeta.firstdark.dev/v1/paper`
 
+For specific minecraft versions:
+
+- Forge - `https://servermeta.firstdark.dev/v1/forge/minecraft/VERSION`
+- Fabric - `https://servermeta.firstdark.dev/v1/fabric/minecraft/VERSION`
+- Quilt - `https://servermeta.firstdark.dev/v1/quilt/minecraft/VERSION`
+- NeoForge - `https://servermeta.firstdark.dev/v1/neoforge/minecraft/VERSION`
+- Paper - `https://servermeta.firstdark.dev/v1/paper/minecraft/VERSION`
 
 ***
 

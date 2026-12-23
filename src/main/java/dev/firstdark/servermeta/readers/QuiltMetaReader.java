@@ -1,13 +1,13 @@
 package dev.firstdark.servermeta.readers;
 
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import dev.firstdark.servermeta.MetaServer;
 import dev.firstdark.servermeta.database.DatabaseController;
 import dev.firstdark.servermeta.database.tables.QuiltVersionsTable;
-import dev.firstdark.servermeta.models.minecraft.MinecraftManifest;
-import org.apache.maven.artifact.versioning.DefaultArtifactVersion;
 
-import java.util.Collections;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -28,41 +28,23 @@ public class QuiltMetaReader extends Thread {
     public void run() {
         MetaServer.LOGGER.info("Start Refreshing Quilt Meta");
         try {
-            String MC_MANIFEST = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json";
-            MinecraftManifest manifest = gson.fromJson(getJson(MC_MANIFEST), MinecraftManifest.class);
-            Collections.reverse(manifest.mVersions);
+            JsonArray loaders = gson.fromJson(getJson("https://meta.quiltmc.org/v3/versions/loader"), JsonArray.class);
+            if (loaders == null)
+                return;
 
-            JsonArray fabricLoader = gson.fromJson(getJson("https://meta.quiltmc.org/v3/versions/loader"), JsonArray.class);
+            Set<String> cached = DatabaseController.INSTANCE.getDB().getCollection(QuiltVersionsTable.class).stream().map(QuiltVersionsTable::getVersion).collect(Collectors.toSet());
 
-            manifest.mVersions.forEach(v -> {
-                if (v.mId.startsWith("3D"))
-                    return;
+            for (JsonElement element : loaders) {
+                String version = element.getAsJsonObject().get("version").getAsString();
+                if (version.contains("+build") || cached.contains(version))
+                    continue;
 
-                DefaultArtifactVersion lowest = new DefaultArtifactVersion("1.18");
-                DefaultArtifactVersion current = new DefaultArtifactVersion(v.mId);
-
-                if (current.compareTo(lowest) < 0 || isLowerThan(v.mId))
-                    return;
-
-                fabricLoader.asList().forEach(fv -> {
-                    String rawV = fv.getAsJsonObject().get("version").getAsString();
-                    String fabricV = v.mId + "+" + fv.getAsJsonObject().get("version").getAsString();
-                    if (fabricV.contains("+build"))
-                        return;
-
-                    if (DatabaseController.INSTANCE.getDB().findById(fabricV, QuiltVersionsTable.class) == null) {
-                        QuiltVersionsTable table = new QuiltVersionsTable();
-                        table.setVersion(fabricV);
-                        table.setHash("");
-                        table.setDownloadUrl(String.format("https://maven.quiltmc.org/repository/release/org/quiltmc/quilt-loader/%s/", rawV));
-                        table.setSize(0);
-                        table.setType(v.mType);
-                        DatabaseController.INSTANCE.insertData(table);
-                        MetaServer.LOGGER.warn("Added " + fabricV + " to cache");
-                    }
-                });
-
-            });
+                QuiltVersionsTable table = new QuiltVersionsTable();
+                table.setVersion(version);
+                DatabaseController.INSTANCE.insertData(table);
+                cached.add(version);
+                MetaServer.LOGGER.warn("Added Quilt loader {} to cache", version);
+            }
         } catch (Exception e) {
             MetaServer.LOGGER.error("Failed to read quilt meta", e);
         }
@@ -83,6 +65,6 @@ public class QuiltMetaReader extends Thread {
         int majorVersion = Integer.parseInt(matcher.group(1));
         int minorVersion = Integer.parseInt(matcher.group(2));
 
-        return Integer.parseInt(String.format("%s%s", majorVersion, minorVersion)) < 2137;
+        return majorVersion * 100 + minorVersion < 2137;
     }
 }

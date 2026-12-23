@@ -18,5 +18,10 @@ public class VersionResponse {
     String url;
     String type;
     Long size;
+    String minecraftVersion;
+
+    public VersionResponse(String version, String hash, String url, String type, Long size) {
+        this(version, hash, url, type, size, null);
+    }
 
 }
