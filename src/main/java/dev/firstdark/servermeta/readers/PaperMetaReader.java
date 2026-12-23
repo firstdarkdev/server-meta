@@ -8,6 +8,9 @@ import dev.firstdark.servermeta.MetaServer;
 import dev.firstdark.servermeta.database.DatabaseController;
 import dev.firstdark.servermeta.database.tables.PaperVersionsTable;
 
+import java.util.Set;
+import java.util.stream.Collectors;
+
 import static dev.firstdark.servermeta.utils.FileUtils.*;
 
 /**
@@ -16,6 +19,8 @@ import static dev.firstdark.servermeta.utils.FileUtils.*;
  */
 public class PaperMetaReader extends Thread {
 
+    private static final String API_URL = "https://fill.papermc.io/v3/projects/paper";
+
     public PaperMetaReader() {
         this.setName("Paper Meta Updater");
     }
@@ -23,45 +28,77 @@ public class PaperMetaReader extends Thread {
     @Override
     public void run() {
         MetaServer.LOGGER.info("Start Refreshing Paper Meta");
-        JsonObject mainMeta = gson.fromJson(getJson("https://api.papermc.io/v2/projects/paper"), JsonObject.class);
-        if (!mainMeta.has("version_groups"))
+
+        JsonElement response = gson.fromJson(getJson(API_URL + "/versions"), JsonElement.class);
+
+        if (response instanceof JsonObject object)
+            response = object.get("versions");
+
+        if (!(response instanceof JsonArray versions)) {
+            MetaServer.LOGGER.warn("Failed to retrieve Paper versions");
             return;
+        }
 
-        JsonArray versionsArray = mainMeta.getAsJsonArray("version_groups");
+        Set<String> cached = DatabaseController.INSTANCE.getDB().getCollection(PaperVersionsTable.class)
+                .stream()
+                .map(PaperVersionsTable::getVersion)
+                .collect(Collectors.toSet());
 
-        versionsArray.asList().forEach(v -> {
-            String versionUrl = String.format("https://api.papermc.io/v2/projects/paper/version_group/%s/builds", v.getAsString());
-            JsonObject meta = gson.fromJson(getJson(versionUrl), JsonObject.class);
+        for (JsonElement versionElement : versions) {
+            JsonObject meta = versionElement.getAsJsonObject();
+            String version = meta.getAsJsonObject("version").get("id").getAsString();
+            JsonArray buildIds = meta.getAsJsonArray("builds");
 
-            if (!meta.has("builds"))
-                return;
+            if (buildIds == null || buildIds.asList().stream().allMatch(id -> cached.contains(version + "-" + id.getAsString())))
+                continue;
 
-            JsonArray builds = meta.getAsJsonArray("builds");
+            try {
+                String versionUrl = String.format("%s/versions/%s/builds", API_URL, version);
+                JsonElement buildsResponse = gson.fromJson(getJson(versionUrl), JsonElement.class);
 
-            for (JsonElement element : builds.asList()) {
-                JsonObject build = element.getAsJsonObject();
-
-                if (!build.has("downloads") && !build.getAsJsonObject("downloads").has("application"))
+                if (!(buildsResponse instanceof JsonArray builds)) {
+                    MetaServer.LOGGER.warn("Failed to retrieve Paper builds for {}", version);
                     continue;
+                }
 
-                String versionId = String.format("%s-%s", build.get("version").getAsString(), build.get("build").getAsString());
+                for (JsonElement element : builds) {
+                    JsonObject build = element.getAsJsonObject();
 
-                PaperVersionsTable t = DatabaseController.INSTANCE.getDB().findById(versionId, PaperVersionsTable.class);
+                    String versionId = String.format("%s-%s", version, build.get("id").getAsString());
 
-                if (t == null) {
-                    String url = String.format("%s/projects/paper/versions/%s/builds/%s/downloads/paper-%s-%s.jar", Constants.MIRROR, build.get("version").getAsString(), build.get("build"), build.get("version").getAsString(), build.get("build"));
-                    long size = getFileSizeFromURL(url);
+                    if (cached.contains(versionId))
+                        continue;
+
+                    if (!(build.get("downloads") instanceof JsonObject downloads)
+                            || !(downloads.get("server:default") instanceof JsonObject application)
+                            || !(application.get("checksums") instanceof JsonObject checksums)
+                            || !checksums.has("sha256")
+                            || !application.has("url")
+                            || !application.has("size"))
+                        continue;
+
+                    String channel = build.get("channel").getAsString();
+                    String type = switch (channel) {
+                        case "STABLE", "RECOMMENDED" -> "default";
+                        default -> "experimental";
+                    };
 
                     PaperVersionsTable table = new PaperVersionsTable();
                     table.setVersion(versionId);
-                    table.setSize(size != -1 ? size : 0);
-                    table.setType(build.get("channel").getAsString());
-                    table.setHash(build.getAsJsonObject("downloads").getAsJsonObject("application").get("sha256").getAsString());
-                    table.setDownloadUrl(url);
+                    table.setSize(application.get("size").getAsLong());
+                    table.setType(type);
+                    table.setHash(checksums.get("sha256").getAsString());
+                    table.setDownloadUrl(application.get("url").getAsString());
+
                     DatabaseController.INSTANCE.insertData(table);
-                    MetaServer.LOGGER.warn("Added " + versionId + " to cache");
+                    cached.add(versionId);
+
+                    MetaServer.LOGGER.warn("Added {} to cache", versionId);
                 }
+            } catch (Exception e) {
+                MetaServer.LOGGER.error("Failed to refresh Paper builds for {}", version, e);
             }
-        });
+        }
     }
+
 }

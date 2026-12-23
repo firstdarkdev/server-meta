@@ -25,6 +25,8 @@ public class FileUtils {
         OkHttpClient client = new OkHttpClient();
         Request request = new Request.Builder()
                 .url(url)
+                .header("User-Agent", "server-meta (https://github.com/firstdarkdev/server-meta)")
+                .header("Accept", "application/json")
                 .build();
 
         if (!url.endsWith(".sha1")) {

@@ -28,19 +28,19 @@ public class MetaServer {
     
     
     public static void main(String[] args) {
-        threader.scheduleAtFixedRate(() -> {
-            if (metaReader == null || !metaReader.isAlive()) {
-                metaReader = new MinecraftMetaReader();
-                metaReader.start();
-            }
-        }, 1, 5, TimeUnit.MINUTES);
-
-        threader.scheduleAtFixedRate(() -> {
-            if (forgeMetaReader == null || !forgeMetaReader.isAlive()) {
-                forgeMetaReader = new ForgeMetaReader();
-                forgeMetaReader.start();
-            }
-        }, 1, 5, TimeUnit.MINUTES);
+//        threader.scheduleAtFixedRate(() -> {
+//            if (metaReader == null || !metaReader.isAlive()) {
+//                metaReader = new MinecraftMetaReader();
+//                metaReader.start();
+//            }
+//        }, 1, 5, TimeUnit.MINUTES);
+//
+//        threader.scheduleAtFixedRate(() -> {
+//            if (forgeMetaReader == null || !forgeMetaReader.isAlive()) {
+//                forgeMetaReader = new ForgeMetaReader();
+//                forgeMetaReader.start();
+//            }
+//        }, 1, 5, TimeUnit.MINUTES);
 
         threader.scheduleAtFixedRate(() -> {
             if (paperMetaReader == null || !paperMetaReader.isAlive()) {
@@ -49,26 +49,26 @@ public class MetaServer {
             }
         }, 1, 5, TimeUnit.MINUTES);
 
-        threader.scheduleAtFixedRate(() -> {
-            if (neoForgeMetaReader == null || !neoForgeMetaReader.isAlive()) {
-                neoForgeMetaReader = new NeoForgeMetaReader();
-                neoForgeMetaReader.start();
-            }
-        }, 1, 5, TimeUnit.MINUTES);
-
-        threader.scheduleAtFixedRate(() -> {
-            if (quiltMetaReader == null || !quiltMetaReader.isAlive()) {
-                quiltMetaReader = new QuiltMetaReader();
-                quiltMetaReader.start();
-            }
-        }, 1, 5, TimeUnit.MINUTES);
-
-        threader.scheduleAtFixedRate(() -> {
-            if (fabricMetaReader == null || !fabricMetaReader.isAlive()) {
-                fabricMetaReader = new FabricMetaReader();
-                fabricMetaReader.start();
-            }
-        }, 1, 5, TimeUnit.MINUTES);
+//        threader.scheduleAtFixedRate(() -> {
+//            if (neoForgeMetaReader == null || !neoForgeMetaReader.isAlive()) {
+//                neoForgeMetaReader = new NeoForgeMetaReader();
+//                neoForgeMetaReader.start();
+//            }
+//        }, 1, 5, TimeUnit.MINUTES);
+//
+//        threader.scheduleAtFixedRate(() -> {
+//            if (quiltMetaReader == null || !quiltMetaReader.isAlive()) {
+//                quiltMetaReader = new QuiltMetaReader();
+//                quiltMetaReader.start();
+//            }
+//        }, 1, 5, TimeUnit.MINUTES);
+//
+//        threader.scheduleAtFixedRate(() -> {
+//            if (fabricMetaReader == null || !fabricMetaReader.isAlive()) {
+//                fabricMetaReader = new FabricMetaReader();
+//                fabricMetaReader.start();
+//            }
+//        }, 1, 5, TimeUnit.MINUTES);
 
         MetaWebServer.INSTANCE.start(2500);
     }
